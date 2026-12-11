@@ -370,7 +370,8 @@ async function loadDay(origin: string, accountKey: string, accessKey: string): P
       cache.newest = stored.newest
       if (stored.serverTotal !== undefined) cache.serverTotal = stored.serverTotal
       cache.truncated = stored.truncated
-      cache.primed = true
+      // 旧版本可能把漏页结果持久化；行数不足时必须先重扫，不能只追最新记录。
+      cache.primed = stored.serverTotal === undefined || stored.truncated || stored.rows.length >= stored.serverTotal
     }
     caches.set(key, cache)
   }
@@ -417,6 +418,8 @@ async function loadDay(origin: string, accountKey: string, accessKey: string): P
   // 拿它当「今日总行数」会让 footer 的「今日 N 行」在刷新后骤降到几十——
   // 比不显示更糟。所以权威总行数只能来自**全天窗口**的响应。
   const dayFrom = dayStartSeconds(now)
+  // 记录刷新前的游标；第一页和后续每页都可能推进 cache.newest。
+  const startNewest = cache.newest
   const head = await fetchPage(origin, accessKey, {
     type: 2, p: 1, page_size: PAGE_SIZE, start_timestamp: dayFrom, end_timestamp: to,
   })
@@ -428,13 +431,12 @@ async function loadDay(origin: string, accountKey: string, accessKey: string): P
   }
   if (cache.serverTotal !== undefined) cache.truncated = cache.serverTotal > MAX_PAGES * PAGE_SIZE
 
-  if (cache.newest > 0 && to > cache.newest) {
-    const startNewest = cache.newest
+  if (startNewest > 0 && to > startNewest) {
     let page = 1
     let deltaFailed = false
     while (page <= MAX_PAGES) {
       const result = await fetchPage(origin, accessKey, {
-        type: 2, p: page, page_size: PAGE_SIZE, start_timestamp: cache.newest, end_timestamp: to,
+        type: 2, p: page, page_size: PAGE_SIZE, start_timestamp: startNewest, end_timestamp: to,
       })
       if (!result.ok) { deltaFailed = true; break }
       addedRows.push(...absorb(cache, result.items))

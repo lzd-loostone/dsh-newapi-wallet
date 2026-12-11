@@ -58,7 +58,7 @@
 | 切换筛选（点左列某行） | 在本地缓存上重算，**不发任何网关请求** | 0 |
 | 跨零点 | 当天行先固化进历史日，再按新日期重建 | 1 次 stat |
 
-- 日账本与历史日结果**落盘**（见下节「本地缓存」），DSH 重启或插件重载后直接接着增量，不再重翻全量。
+- 日账本与历史日结果**落盘**（见下节「本地缓存」），DSH 重启或插件重载后通常接着增量；若缓存行数少于已知网关总数，则重新扫描当天账本以补齐遗漏。
 - 扫描上限必须覆盖真实峰值：本网关单日 10,470 行是常态，早期 3000 行的上限让每天下午都截断，
   于是头部「今日实扣」（全天 `stat`）与「今日用量 / 按模型 / 合计」（本地账本）恒差一截，
   看起来像算错。现在上限 20,000 行，真超了才截断。
@@ -101,13 +101,13 @@
 
 ```sh
 # GitHub（推荐）：pnpm 会规范化为 hosted 规格，直接下载匿名 HTTPS tarball 并按 commit SHA 锁定
-dsh plugin --profile web add "github:lzd-loostone/dsh-newapi-wallet#v0.3.0"
+dsh plugin --profile web add "github:lzd-loostone/dsh-newapi-wallet#v0.4.1"
 
 # 等价的显式 HTTPS git 地址（效果同上，锁文件里仍会记成 hosted 规格）
-dsh plugin --profile web add "https://github.com/lzd-loostone/dsh-newapi-wallet.git#v0.3.0"
+dsh plugin --profile web add "https://github.com/lzd-loostone/dsh-newapi-wallet.git#v0.4.1"
 
 # 也可以直接给归档 tarball 地址
-dsh plugin --profile web add "https://codeload.github.com/lzd-loostone/dsh-newapi-wallet/tar.gz/refs/tags/v0.3.0"
+dsh plugin --profile web add "https://codeload.github.com/lzd-loostone/dsh-newapi-wallet/tar.gz/refs/tags/v0.4.1"
 
 # 或从内部 npm registry
 dsh plugin --profile web add @loostone/dsh-newapi-wallet@0.3.0
@@ -116,7 +116,7 @@ dsh plugin --profile web add @loostone/dsh-newapi-wallet@0.3.0
 dsh plugin --profile web add <路径>\loostone-dsh-newapi-wallet-0.3.0.tgz
 ```
 
-- **请钉 tag 或 commit**（`#v0.3.0`），不要写 `#main`/`#master`：pnpm 会把 tag 解析成具体 commit 并把 `codeload` 的 SHA 地址写进 `pnpm-lock.yaml`，同事之间装到的字节完全一致。
+- **请钉 tag 或 commit**（`#v0.4.1`），不要写 `#main`/`#master`：pnpm 会把 tag 解析成具体 commit 并把 `codeload` 的 SHA 地址写进 `pnpm-lock.yaml`，同事之间装到的字节完全一致。
 - 预构建产物 `lib/` 已入库，所以**安装不触发任何构建脚本**，也不会被 pnpm 的构建脚本策略拦截。
 - 零运行时依赖。
 - 用本地 `.tgz` 安装时注意：pnpm 会把它记成 `file:` 依赖，**装完那个文件不能删也不能挪**，否则以后每次 `dsh plugin` / `pnpm install` 都会因解析不到路径而失败。上面的 URL 方式无此约束。
