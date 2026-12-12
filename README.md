@@ -14,10 +14,10 @@
 
 ## 安装
 
-需要 DSH Web、Node.js 22 或更高版本，以及已在 DSH 中配置的 New API 网关模型路由。
+需要 DSH Web、Node.js 22 或更高版本，以及已在 DSH 中配置的 New API 网关模型路由。已验证 DSH 0.3.0-rc.1；未来版本未必逐一验证，预发布版本仍受 SemVer 匹配规则限制。
 
 ```sh
-dsh plugin --profile web add "github:lzd-loostone/dsh-newapi-wallet#v0.5.0"
+dsh plugin --profile web add "github:lzd-loostone/dsh-newapi-wallet#v0.5.1"
 ```
 
 安装后重启 DSH，再打开 Web 界面。建议使用版本 tag 或 commit 固定安装版本。
